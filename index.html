@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aslanov Chat</title>
+    <style>
+        /* === СТИЛИ (WhatsApp Style) === */
+        :root {
+            --primary: #008069; /* Зеленый WhatsApp */
+            --bg-chat: #efeae2; /* Бежевый фон */
+            --white: #ffffff;
+            --light-gray: #f0f2f5;
+            --msg-out: #d9fdd3; /* Светло-зеленый для моих сообщений */
+            --msg-in: #ffffff;
+        }
+
+        body { 
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background: #d1d7db; 
+            margin: 0; 
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        /* КОНТЕЙНЕР ПРИЛОЖЕНИЯ */
+        #app {
+            display: flex;
+            width: 100%;
+            height: 100vh;
+            max-width: 1600px;
+            background: var(--white);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            overflow: hidden;
+            position: relative;
+        }
+
+        @media (min-width: 1200px) {
+            #app { height: 95vh; top: 2.5vh; } /* Отступ на больших экранах */
+        }
+
+        /* БОКОВАЯ ПАНЕЛЬ (КОНТАКТЫ) */
+        .sidebar {
+            width: 30%;
+            min-width: 300px;
+            border-right: 1px solid #ddd;
+            display: flex;
+            flex-direction: column;
+            background: var(--white);
+        }
+
+        .header {
+            background: var(--light-gray);
+            padding: 10px 16px;
+            height: 60px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid #ddd;
+            box-sizing: border-box;
+        }
+
+        .avatar {
+            width: 40px; height: 40px;
+            background: #ccc;
+            border-radius: 50%;
+            color: white;
+            display: flex; align-items: center; justify-content: center;
+            font-weight: bold; font-size: 18px;
+        }
+
+        .contacts-list { flex: 1; overflow-y: auto; }
+
+        .contact-item {
+            display: flex;
+            align-items: center;
+            padding: 12px 15px;
+            cursor: pointer;
+            border-bottom: 1px solid #f5f5f5;
+            transition: 0.2s;
+        }
+        .contact-item:hover { background: #f5f5f5; }
+        .contact-item.active { background: #ebebeb; }
+
+        .contact-info { margin-left: 15px; flex: 1; overflow: hidden; }
+        .contact-name { font-weight: 500; color: #111; font-size: 16px; margin-bottom: 3px; }
+        .contact-last-msg { font-size: 13px; color: #666; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+        /* ОБЛАСТЬ ЧАТА */
+        .chat-area {
+            width: 70%;
+            display: flex;
+            flex-direction: column;
+            background-color: var(--bg-chat);
+            background-image: url("https://user-images.githubusercontent.com/15075759/28719144-86dc0f70-73b1-11e7-911d-60d70fcded21.png");
+            background-repeat: repeat;
+        }
+
+        .messages-box {
+            flex: 1;
+            padding: 20px 50px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .msg {
+            max-width: 65%;
+            padding: 6px 10px;
+            border-radius: 8px;
+            font-size: 14.2px;
+            line-height: 19px;
+            position: relative;
+            box-shadow: 0 1px 0.5px rgba(0,0,0,0.13);
+            word-wrap: break-word;
+        }
+
+        .msg.mine { align-self: flex-end; background: var(--msg-out); border-radius: 8px 0 8px 8px; }
+        .msg.theirs { align-self: flex-start; background: var(--msg-in); border-radius: 0 8px 8px 8px; }
+
+        .msg-time {
+            float: right; margin-left: 10px; margin-top: 5px;
+            font-size: 11px; color: #999;
+        }
+
+        .msg img {
+            max-width: 300px;
+            max-height: 300px;
+            border-radius: 6px;
+            margin-bottom: 5px;
+            cursor: pointer;
+            display: block;
+        }
+
+        /* ПАНЕЛЬ ВВОДА */
+        .input-area {
+            background: var(--light-gray);
+            padding: 10px 16px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .input-area input {
+            flex: 1;
+            padding: 12px;
+            border-radius: 8px;
+            border: none;
+            outline: none;
+            font-size: 15px;
+        }
+
+        .btn-icon {
+            background: none; border: none; cursor: pointer;
+            font-size: 24px; color: #54656f; padding: 5px;
+        }
+        .btn-icon:hover { color: var(--primary); }
+
+        /* ОКНО АВТОРИЗАЦИИ */
+        #authBox {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: #d1d7db;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            z-index: 1000;
+        }
+        .auth-card {
+            background: white; padding: 40px; border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1); width: 300px; text-align: center;
+        }
+        .auth-card input { width: 100%; padding: 10px; margin: 10px 0; border: 1px solid #ddd; border-radius: 5px; box-sizing: border-box; }
+        .auth-card button { width: 100%; padding: 10px; background: var(--primary); color: white; border: none; border-radius: 5px; font-weight: bold; cursor: pointer; }
+
+        /* МОДАЛКА */
+        .modal {
+            position: fixed; top:0; left:0; width:100%; height:100%;
+            background: rgba(0,0,0,0.4); display: none;
+            justify-content: center; align-items: center; z-index: 2000;
+        }
+        .modal-content { background: white; padding: 20px; border-radius: 5px; width: 300px; }
+    </style>
+</head>
+<body>
+
+<div id="authBox">
+    <div class="auth-card">
+        <h2 style="color:var(--primary); margin-top:0;">Aslanov Chat</h2>
+        <input id="email" type="email" placeholder="Email">
+        <input id="pass" type="password" placeholder="Пароль">
+        <button id="btnLogin">Войти</button>
+        <button id="btnReg" style="background:#eee; color:#333; margin-top:10px;">Регистрация</button>
+    </div>
+</div>
+
+<div id="app" style="display:none">
+    
+    <div class="sidebar">
+        <div class="header">
+            <div class="avatar" style="background:#00a884" id="myAvatar">Я</div>
+            <div style="display:flex; gap:10px;">
+                <button class="btn-icon" title="Добавить чат" onclick="showAddModal()">➕</button>
+                <button class="btn-icon" title="Выход" onclick="doLogout()" style="color:red; font-size:18px;">Exit</button>
+            </div>
+        </div>
+        
+        <div style="padding:10px; background:white; border-bottom:1px solid #f0f0f0;">
+            <input type="text" placeholder="Поиск или новый чат" style="width:100%; padding:8px; border-radius:8px; border:1px solid #ddd; background:#f0f2f5; box-sizing:border-box;">
+        </div>
+
+        <div id="contactsList" class="contacts-list">
+            </div>
+    </div>
+
+    <div class="chat-area">
+        
+        <div class="header" id="chatHeader" style="display:none;">
+            <div style="display:flex; align-items:center;">
+                <div class="avatar" id="headerAvatar" style="margin-right:15px; width:35px; height:35px; font-size:14px;">?</div>
+                <div>
+                    <div id="headerName" style="font-weight:500;">Имя</div>
+                    <div id="headerStatus" style="font-size:12px; color:#666;">в сети</div>
+                </div>
+            </div>
+        </div>
+
+        <div id="noChatStub" style="flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; color:#666;">
+            <h2 style="color:#444;">Aslanov Chat</h2>
+            <p>Выберите чат слева, чтобы начать общение</p>
+        </div>
+
+        <div id="messagesList" class="messages-box" style="display:none;"></div>
+
+        <div id="inputBox" class="input-area" style="display:none;">
+            <input type="file" id="fileInput" accept="image/*" style="display:none">
+            
+            <button class="btn-icon" onclick="document.getElementById('fileInput').click()">📎</button>
+            <input id="msgInput" placeholder="Введите сообщение" autocomplete="off">
+            <button class="btn-icon" id="sendBtn" style="color:var(--primary)">➤</button>
+        </div>
+    </div>
+</div>
+
+<div id="addModal" class="modal">
+    <div class="modal-content">
+        <h3>Новый чат</h3>
+        <input id="newUid" placeholder="UID друга">
+        <input id="newName" placeholder="Имя">
+        <button onclick="addContact()" style="width:100%; padding:10px; background:var(--primary); color:white; border:none; border-radius:5px;">Добавить</button>
+        <button onclick="closeModal()" style="width:100%; padding:10px; background:none; border:none; margin-top:10px; cursor:pointer;">Отмена</button>
+    </div>
+</div>
+
+<script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+    import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+    import { getFirestore, collection, addDoc, onSnapshot, query, orderBy, setDoc, doc, updateDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+    // === 1. НАСТРОЙКИ ===
+    const IMGBB_API_KEY = "18e68e76fd52faa2debe47783c906fde"; // Твой ключ!
+
+    const firebaseConfig = {
+        apiKey: "AIzaSyCq4IuYRYx4a78u5uf4cc-WrpdWks3BLrg",
+        authDomain: "aslanovchat-e4964.firebaseapp.com",
+        projectId: "aslanovchat-e4964",
+        storageBucket: "aslanovchat-e4964.appspot.com",
+        messagingSenderId: "110257571643",
+        appId: "1:110257571643:web:6dd1529642fc6b665e991e"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    let currentUser = null;
+    let currentChatId = null;
+    let currentPartnerUid = null;
+    let unsubMsgs = null;
+
+    // === 2. ЭЛЕМЕНТЫ ===
+    const els = {
+        auth: document.getElementById('authBox'),
+        app: document.getElementById('app'),
+        email: document.getElementById('email'),
+        pass: document.getElementById('pass'),
+        contacts: document.getElementById('contactsList'),
+        msgs: document.getElementById('messagesList'),
+        inp: document.getElementById('msgInput'),
+        file: document.getElementById('fileInput'),
+        header: document.getElementById('chatHeader'),
+        noChat: document.getElementById('noChatStub'),
+        inputBox: document.getElementById('inputBox'),
+        hName: document.getElementById('headerName'),
+        hAvatar: document.getElementById('headerAvatar')
+    };
+
+    // === 3. АВТОРИЗАЦИЯ ===
+    document.getElementById('btnLogin').onclick = () => signInWithEmailAndPassword(auth, els.email.value, els.pass.value).catch(e => alert(e.message));
+    
+    document.getElementById('btnReg').onclick = async () => {
+        try {
+            const c = await createUserWithEmailAndPassword(auth, els.email.value, els.pass.value);
+            await setDoc(doc(db, "users", c.user.uid), { email: els.email.value });
+            alert("Регистрация успешна! Ваш UID: " + c.user.uid);
+        } catch(e) { alert(e.message); }
+    };
+
+    window.doLogout = () => signOut(auth);
+
+    onAuthStateChanged(auth, user => {
+        if(user) {
+            currentUser = user;
+            els.auth.style.display = 'none';
+            els.app.style.display = 'flex';
+            document.getElementById('myAvatar').innerText = user.email[0].toUpperCase();
+            loadContacts();
+        } else {
+            currentUser = null;
+            els.auth.style.display = 'flex';
+            els.app.style.display = 'none';
+        }
+    });
+
+    // === 4. КОНТАКТЫ ===
+    window.showAddModal = () => document.getElementById('addModal').style.display = 'flex';
+    window.closeModal = () => document.getElementById('addModal').style.display = 'none';
+
+    window.addContact = async () => {
+        const uid = document.getElementById('newUid').value.trim();
+        const name = document.getElementById('newName').value.trim();
+        if(uid && name) {
+            await setDoc(doc(db, "users", currentUser.uid, "contacts", uid), { uid, name, time: Date.now() });
+            closeModal();
+        }
+    };
+
+    function loadContacts() {
+        const q = query(collection(db, "users", currentUser.uid, "contacts"), orderBy("time", "desc"));
+        onSnapshot(q, snap => {
+            els.contacts.innerHTML = "";
+            snap.forEach(d => {
+                const c = d.data();
+                const div = document.createElement('div');
+                div.className = `contact-item ${currentPartnerUid === c.uid ? 'active' : ''}`;
+                div.innerHTML = `
+                    <div class="avatar" style="background:#00a884">${c.name[0]}</div>
+                    <div class="contact-info">
+                        <div class="contact-name">${c.name}</div>
+                        <div class="contact-last-msg">Нажмите, чтобы открыть чат</div>
+                    </div>
+                `;
+                div.onclick = () => openChat(c.uid, c.name);
+                els.contacts.appendChild(div);
+            });
+        });
+    }
+
+    // === 5. ЧАТ ===
+    function openChat(uid, name) {
+        currentPartnerUid = uid;
+        currentChatId = [currentUser.uid, uid].sort().join("_");
+        
+        // UI
+        els.noChat.style.display = 'none';
+        els.header.style.display = 'flex';
+        els.msgs.style.display = 'flex';
+        els.inputBox.style.display = 'flex';
+        
+        els.hName.innerText = name;
+        els.hAvatar.innerText = name[0];
+
+        // Подсветка в списке
+        loadContacts(); 
+
+        if(unsubMsgs) unsubMsgs();
+
+        const q = query(collection(db, "chats", currentChatId, "messages"), orderBy("time", "asc"));
+        unsubMsgs = onSnapshot(q, snap => {
+            els.msgs.innerHTML = "";
+            snap.forEach(d => {
+                const m = d.data();
+                const isMine = m.uid === currentUser.uid;
+                const div = document.createElement('div');
+                div.className = `msg ${isMine ? 'mine' : 'theirs'}`;
+                
+                const timeStr = new Date(m.time).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+
+                if(m.type === 'image') {
+                    div.innerHTML = `<img src="${m.text}" onclick="window.open('${m.text}')"> <span class="msg-time">${timeStr}</span>`;
+                } else {
+                    div.innerHTML = `${m.text} <span class="msg-time">${timeStr}</span>`;
+                }
+                els.msgs.appendChild(div);
+            });
+            els.msgs.scrollTop = els.msgs.scrollHeight;
+        });
+    }
+
+    // === 6. ОТПРАВКА ===
+    
+    // ТЕКСТ
+    document.getElementById('sendBtn').onclick = sendText;
+    els.inp.onkeypress = (e) => { if(e.key === "Enter") sendText(); };
+
+    async function sendText() {
+        const txt = els.inp.value.trim();
+        if(!txt || !currentChatId) return;
+        els.inp.value = "";
+        await sendMessage(txt, 'text');
+    }
+
+    // ФОТО (ЧЕРЕЗ ImgBB)
+    els.file.onchange = async (e) => {
+        const file = e.target.files[0];
+        if(!file || !currentChatId) return;
+
+        els.hName.innerText = "Загрузка фото... ⏳";
+        
+        const formData = new FormData();
+        formData.append("image", file);
+
+        try {
+            const res = await fetch(`https://api.imgbb.com/1/upload?key=${IMGBB_API_KEY}`, {
+                method: "POST",
+                body: formData
+            });
+            const data = await res.json();
+            
+            if(data.success) {
+                await sendMessage(data.data.url, 'image');
+                els.hName.innerText = "Фото отправлено ✅";
+                setTimeout(() => els.hName.innerText = "Собеседник", 2000);
+            } else {
+                alert("Ошибка ImgBB: " + data.status);
+            }
+        } catch(err) {
+            console.error(err);
+            alert("Ошибка загрузки фото");
+        }
+    };
+
+    async function sendMessage(content, type) {
+        await addDoc(collection(db, "chats", currentChatId, "messages"), {
+            uid: currentUser.uid,
+            text: content, // Тут или текст, или ссылка на фото
+            type: type,
+            time: Date.now()
+        });
+        
+        // Обновляем список контактов (чтобы всплывало наверх)
+        await setDoc(doc(db, "users", currentUser.uid, "contacts", currentPartnerUid), { 
+            time: Date.now() 
+        }, { merge: true });
+    }
+
+</script>
+</body>
+</html>
